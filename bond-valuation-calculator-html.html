@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bond Valuation & Yield Sensitivity Calculator</title>
+<style>
+  :root { --navy:#142b4a; --blue:#2463a6; --pale:#eef4fb; --ink:#1d2939; --muted:#667085; --line:#d8e0ea; --green:#18794e; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:28px 16px; background:#f4f7fb; color:var(--ink); font:15px/1.5 Arial,Helvetica,sans-serif; }
+  .wrap { max-width:1000px; margin:auto; }
+  header { background:linear-gradient(120deg,#142b4a,#285b91); color:white; padding:26px 28px; border-radius:16px 16px 0 0; }
+  h1 { margin:0 0 6px; font-size:clamp(22px,4vw,30px); }
+  header p { margin:0; color:#e2ebf6; }
+  main { background:white; padding:26px 28px 30px; border-radius:0 0 16px 16px; box-shadow:0 8px 28px #152b4912; }
+  .section-title { color:var(--navy); font-size:18px; margin:0 0 16px; }
+  .inputs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; }
+  label { display:block; font-weight:700; font-size:13px; margin-bottom:7px; color:#344054; }
+  select { width:100%; padding:12px 10px; border:1px solid #b9c6d6; border-radius:8px; background:white; color:var(--ink); font-size:15px; }
+  select:focus { outline:3px solid #2463a633; border-color:var(--blue); }
+  .assumption { margin:14px 0 24px; padding:11px 13px; background:var(--pale); border-left:4px solid var(--blue); border-radius:6px; color:#344054; font-size:13px; }
+  .results { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-bottom:26px; }
+  .metric { padding:16px; border:1px solid var(--line); border-radius:10px; background:#fff; }
+  .metric.primary { background:#f0f6ff; border-color:#b8d0ef; }
+  .metric .name { color:var(--muted); font-size:12px; font-weight:700; margin-bottom:6px; }
+  .metric .value { color:var(--navy); font-size:clamp(19px,3vw,25px); font-weight:700; font-variant-numeric:tabular-nums; }
+  .metric .detail { color:var(--muted); font-size:12px; margin-top:4px; }
+  .two-col { display:grid; grid-template-columns:1fr 1fr; gap:24px; align-items:start; }
+  .panel { border:1px solid var(--line); border-radius:12px; padding:18px; }
+  .panel h3 { margin:0 0 12px; color:var(--navy); font-size:16px; }
+  .breakdown { width:100%; border-collapse:collapse; }
+  .breakdown td { padding:10px 0; border-bottom:1px solid #edf0f4; }
+  .breakdown td:last-child { text-align:right; font-weight:700; font-variant-numeric:tabular-nums; }
+  .breakdown tr:last-child td { border-bottom:0; }
+  .sensitivity { width:100%; border-collapse:collapse; font-size:13px; }
+  .sensitivity th,.sensitivity td { padding:9px 7px; text-align:right; border-bottom:1px solid #edf0f4; font-variant-numeric:tabular-nums; }
+  .sensitivity th:first-child,.sensitivity td:first-child { text-align:left; }
+  .sensitivity th { color:var(--muted); font-size:12px; }
+  .sensitivity tr.current { background:#eef5ff; font-weight:700; }
+  .bar-row { display:grid; grid-template-columns:48px 1fr 88px; gap:8px; align-items:center; margin:9px 0; font-size:12px; }
+  .track { height:12px; background:#edf1f6; border-radius:99px; overflow:hidden; }
+  .bar { height:100%; background:#4d83bd; border-radius:99px; }
+  .bar-row.current .bar { background:var(--green); }
+  .bar-value { text-align:right; font-variant-numeric:tabular-nums; }
+  .formula { margin-top:20px; padding:14px 16px; background:#f8fafc; border-radius:9px; color:#475467; font-size:12px; }
+  .formula strong { color:#344054; }
+  footer { text-align:center; color:#7a8698; font-size:11px; margin-top:22px; }
+  @media(max-width:760px) { .inputs { grid-template-columns:repeat(2,minmax(0,1fr)); } .results { grid-template-columns:repeat(2,minmax(0,1fr)); } .two-col { grid-template-columns:1fr; } }
+  @media(max-width:440px) { body { padding:12px 8px; } header,main { padding:20px 16px; } .results { grid-template-columns:1fr 1fr; gap:8px; } .metric { padding:12px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Bond Valuation & Yield Sensitivity</h1>
+    <p>Interactive bond pricing calculator · Semi-annual coupon payments</p>
+  </header>
+  <main>
+    <h2 class="section-title">Bond assumptions</h2>
+    <div class="inputs">
+      <div>
+        <label for="face">Face Value</label>
+        <select id="face">
+          <option value="500">$500</option>
+          <option value="1000" selected>$1,000</option>
+          <option value="2000">$2,000</option>
+          <option value="5000">$5,000</option>
+          <option value="10000">$10,000</option>
+        </select>
+      </div>
+      <div>
+        <label for="coupon">Coupon Rate</label>
+        <select id="coupon">
+          <option value="0.02">2%</option><option value="0.03">3%</option>
+          <option value="0.04">4%</option><option value="0.05" selected>5%</option>
+          <option value="0.06">6%</option><option value="0.07">7%</option>
+          <option value="0.08">8%</option><option value="0.10">10%</option>
+        </select>
+      </div>
+      <div>
+        <label for="years">Years to Maturity</label>
+        <select id="years">
+          <option value="1">1 Year</option><option value="2">2 Years</option>
+          <option value="3">3 Years</option><option value="5">5 Years</option>
+          <option value="7">7 Years</option><option value="10" selected>10 Years</option>
+          <option value="15">15 Years</option><option value="20">20 Years</option>
+          <option value="30">30 Years</option>
+        </select>
+      </div>
+      <div>
+        <label for="yield">Market Yield to Maturity</label>
+        <select id="yield">
+          <option value="0.02">2%</option><option value="0.03">3%</option>
+          <option value="0.04">4%</option><option value="0.05">5%</option>
+          <option value="0.06" selected>6%</option><option value="0.07">7%</option>
+          <option value="0.08">8%</option><option value="0.09">9%</option>
+          <option value="0.10">10%</option><option value="0.12">12%</option>
+        </select>
+      </div>
+    </div>
+    <div class="assumption"><strong>Starting example:</strong> $1,000 face value · 5% coupon rate · 10 years · 6% market YTM. All calculations update automatically when you change a dropdown.</div>
+
+    <h2 class="section-title">Valuation results</h2>
+    <div class="results" aria-live="polite">
+      <div class="metric"><div class="name">Semi-annual Coupon Payment</div><div class="value" id="semiCoupon">$25.00</div><div class="detail">Paid every six months</div></div>
+      <div class="metric"><div class="name">Annual Coupon Income</div><div class="value" id="annualCoupon">$50.00</div><div class="detail">Two coupon payments per year</div></div>
+      <div class="metric"><div class="name">Present Value of Coupon Payments</div><div class="value" id="pvCoupons">$368.02</div><div class="detail">Discounted annuity value</div></div>
+      <div class="metric"><div class="name">Present Value of Face Value</div><div class="value" id="pvFace">$553.68</div><div class="detail">Discounted maturity value</div></div>
+      <div class="metric primary"><div class="name">Total Bond Price</div><div class="value" id="price">$921.70</div><div class="detail" id="priceStatus">Discount bond · below face value</div></div>
+      <div class="metric"><div class="name">Current Yield</div><div class="value" id="currentYield">5.43%</div><div class="detail">Annual coupon income ÷ bond price</div></div>
+    </div>
+
+    <div class="two-col">
+      <section class="panel">
+        <h3>Bond price breakdown</h3>
+        <table class="breakdown">
+          <tr><td>PV of coupon payments</td><td id="breakCoupons">$368.02</td></tr>
+          <tr><td>PV of face value</td><td id="breakFace">$553.68</td></tr>
+          <tr><td><strong>Total bond price</strong></td><td id="breakPrice">$921.70</td></tr>
+          <tr><td>Premium / (discount) to par</td><td id="premium">($78.30)</td></tr>
+        </table>
+        <div class="formula">
+          <strong>Pricing method:</strong><br>
+          Bond price = PV of coupons + PV of face value<br>
+          Periodic rate = Market YTM ÷ 2<br>
+          Number of periods = Years to maturity × 2
+        </div>
+      </section>
+      <section class="panel">
+        <h3>Yield sensitivity</h3>
+        <p style="margin:0 0 12px;color:#667085;font-size:12px">Estimated bond price at market yields around your selected YTM. Coupon rate, face value, and maturity stay fixed.</p>
+        <div id="sensitivityRows"></div>
+        <table class="sensitivity" style="margin-top:14px">
+          <thead><tr><th>Market YTM</th><th>Bond price</th><th>vs. selected</th></tr></thead>
+          <tbody id="sensitivityTable"></tbody>
+        </table>
+      </section>
+    </div>
+    <footer>Educational calculator. Assumes a fixed-rate bond, two equal coupon periods per year, and payment at each period-end.</footer>
+  </main>
+</div>
+<script>
+  const $ = id => document.getElementById(id);
+  const money = n => n.toLocaleString('en-US',{style:'currency',currency:'USD'});
+  const pct = n => (n*100).toFixed(2)+'%';
+  function bondPrice(face,couponRate,years,ytm) {
+    const payment = face*couponRate/2;
+    const periods = years*2;
+    const periodicYield = ytm/2;
+    const pvCoupons = periodicYield === 0
+      ? payment*periods
+      : payment*(1-Math.pow(1+periodicYield,-periods))/periodicYield;
+    const pvFace = face/Math.pow(1+periodicYield,periods);
+    return {payment,annual:face*couponRate,pvCoupons,pvFace,price:pvCoupons+pvFace};
+  }
+  function render() {
+    const face=Number($('face').value), coupon=Number($('coupon').value);
+    const years=Number($('years').value), ytm=Number($('yield').value);
+    const r=bondPrice(face,coupon,years,ytm);
+    $('semiCoupon').textContent=money(r.payment);
+    $('annualCoupon').textContent=money(r.annual);
+    $('pvCoupons').textContent=money(r.pvCoupons);
+    $('pvFace').textContent=money(r.pvFace);
+    $('price').textContent=money(r.price);
+    $('currentYield').textContent=pct(r.annual/r.price);
+    $('breakCoupons').textContent=money(r.pvCoupons);
+    $('breakFace').textContent=money(r.pvFace);
+    $('breakPrice').textContent=money(r.price);
+    const difference=r.price-face;
+    $('premium').textContent=difference<0?'('+money(Math.abs(difference))+')':money(difference);
+    $('priceStatus').textContent=Math.abs(difference)<0.005?'At par':difference<0?'Discount bond · below face value':'Premium bond · above face value';
+
+    const offsets=[-0.02,-0.01,0,0.01,0.02];
+    const rows=offsets.map(offset=>{
+      const rate=Math.max(0,ytm+offset);
+      return {rate,...bondPrice(face,coupon,years,rate)};
+    });
+    const maxPrice=Math.max(...rows.map(x=>x.price));
+    $('sensitivityRows').innerHTML=rows.map(x=>{
+      const current=Math.abs(x.rate-ytm)<1e-9;
+      return `<div class="bar-row ${current?'current':''}">
+        <span>${pct(x.rate)}</span><div class="track"><div class="bar" style="width:${(x.price/maxPrice*100).toFixed(1)}%"></div></div>
+        <span class="bar-value">${money(x.price)}</span></div>`;
+    }).join('');
+    $('sensitivityTable').innerHTML=rows.map(x=>{
+      const current=Math.abs(x.rate-ytm)<1e-9;
+      const change=x.price-r.price;
+      const changeText=current?'—':(change<0?'−':'+' )+money(Math.abs(change));
+      return `<tr class="${current?'current':''}"><td>${pct(x.rate)}${current?' (selected)':''}</td><td>${money(x.price)}</td><td>${changeText}</td></tr>`;
+    }).join('');
+  }
+  ['face','coupon','years','yield'].forEach(id=>$(id).addEventListener('change',render));
+  render();
+</script>
+</body>
+</html>
